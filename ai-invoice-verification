@@ -1,0 +1,25 @@
+ai-invoice-verification/
+│
+├── pom.xml
+├── README.md
+├── .gitignore
+│
+└── src/
+    ├── main/
+    │   ├── java/com/council/invoice/
+    │   │   ├── InvoiceAppApplication.java
+    │   │   ├── controller/
+    │   │   │   └── InvoiceController.java
+    │   │   ├── model/
+    │   │   │   └── Invoice.java
+    │   │   └── service/
+    │   │       └── InvoiceService.java
+    │   │
+    │   └── resources/
+    │       ├── application.properties
+    │       └── static/
+    │           └── index.html
+    │
+    └── test/
+        └── java/com/council/invoice/
+            └── InvoiceAppApplicationTests.java
