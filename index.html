@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Council - AI Invoice Verification</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f8;
+            margin: 0;
+            color: #263238;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 8px #00000012;
+        }
+
+        button {
+            background: #1769aa;
+            color: white;
+            border: 0;
+            padding: 11px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #104d80;
+        }
+
+        input {
+            margin: 15px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #edf2f7;
+        }
+
+        .passed {
+            color: #16803c;
+            font-weight: bold;
+        }
+
+        .review {
+            color: #b45309;
+            font-weight: bold;
+        }
+
+        #message {
+            margin-top: 15px;
+            white-space: pre-wrap;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>City Council</h1>
+    <p>AI Invoice Extraction and Verification System</p>
+</header>
+
+<main>
+
+    <section class="panel">
+        <h2>Upload Invoice</h2>
+        <p>Select a text-based PDF invoice (maximum 10 MB).</p>
+
+        <input type="file" id="invoiceFile" accept=".pdf,application/pdf">
+        <br>
+        <button onclick="uploadInvoice()">Upload and Verify</button>
+
+        <div id="message"></div>
+    </section>
+
+    <section class="panel">
+        <h2>Invoice Verification Records</h2>
+
+        <button onclick="loadInvoices()">Refresh Records</button>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Vendor</th>
+                        <th>Invoice Number</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Review Message</th>
+                    </tr>
+                </thead>
+
+                <tbody id="invoiceTable">
+                    <tr>
+                        <td colspan="6">No invoices loaded.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    async function uploadInvoice() {
+        const fileInput = document.getElementById("invoiceFile");
+        const message = document.getElementById("message");
+
+        if (!fileInput.files.length) {
+            message.textContent = "Please select a PDF file.";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        message.textContent = "Uploading and checking invoice...";
+
+        try {
+            const response = await fetch("api/invoices", {
+                method: "POST",
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Upload failed.");
+            }
+
+            message.textContent =
+                "Upload completed. Status: " + result.status +
+                "\n" + result.reviewMessage;
+
+            fileInput.value = "";
+            await loadInvoices();
+
+        } catch (error) {
+            message.textContent = "Error: " + error.message;
+        }
+    }
+
+    async function loadInvoices() {
+        const table = document.getElementById("invoiceTable");
+
+        try {
+            const response = await fetch("api/invoices");
+
+            if (!response.ok) {
+                throw new Error("Could not load invoice records.");
+            }
+
+            const invoices = await response.json();
+
+            table.replaceChildren();
+
+            if (invoices.length === 0) {
+                const row = table.insertRow();
+                const cell = row.insertCell();
+                cell.colSpan = 6;
+                cell.textContent = "No invoices uploaded yet.";
+                return;
+            }
+
+            invoices.forEach(invoice => {
+                const row = table.insertRow();
+
+                const values = [
+                    invoice.fileName,
+                    invoice.vendorName || "Not extracted",
+                    invoice.invoiceNumber || "Not extracted",
+                    invoice.totalAmount ?? "Not extracted",
+                    invoice.status,
+                    invoice.reviewMessage
+                ];
+
+                values.forEach((value, index) => {
+                    const cell = row.insertCell();
+                    cell.textContent = value;
+
+                    if (index === 4) {
+                        cell.className = invoice.status === "PASSED"
+                            ? "passed"
+                            : "review";
+                    }
+                });
+            });
+
+        } catch (error) {
+            table.replaceChildren();
+            const row = table.insertRow();
+            const cell = row.insertCell();
+            cell.colSpan = 6;
+            cell.textContent = error.message;
+        }
+    }
+
+    loadInvoices();
+</script>
+
+</body>
+</html>
